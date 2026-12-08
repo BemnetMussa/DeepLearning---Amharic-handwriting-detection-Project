@@ -18,7 +18,7 @@
 
 <br/>
 
-<img src="assets/demo.png" alt="Amharic OCR 3D Neural Network Visualizer" width="100%" />
+<img src="assets/demo.jpg" alt="Amharic OCR 3D Neural Network Visualizer" width="100%" />
 
 </div>
 
@@ -33,6 +33,12 @@
 | **Validation Accuracy** | **89.11%** (`val_loss: 0.3377`) | [`AHCNN.ipynb`](AHCNN.ipynb) |
 | **Train Accuracy** | **91.58%** (`train_loss: 0.2383`) | [`AHCNN.ipynb`](AHCNN.ipynb) |
 | **Input Normalization** | `mean = [0.239]`, `std = [0.407]` | [`src/inference.py`](src/inference.py) |
+
+## Visuals & Evaluation
+
+| 3D Layer Activations (Close-Up) | Training Curves & Sample Predictions |
+|---|---|
+| ![3D Layer Activations Close-Up](assets/activations-closeup.jpg) | ![Training Curves and Sample Predictions](assets/evaluation-results.jpg) |
 
 ## Architecture
 
