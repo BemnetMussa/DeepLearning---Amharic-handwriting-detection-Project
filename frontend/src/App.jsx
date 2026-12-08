@@ -1030,7 +1030,7 @@ return (
       <div ref={mountRef} style={{ width: '100%', height: '100%', zIndex: 0 }} />
 
       {/* --- TOP LEFT: INPUT (CLEANER) --- */}
-      {/* <div style={{
+      <div style={{
         position: 'absolute', top: 30, left: 30, zIndex: 10,
         width: 340, background: 'rgba(10,10,10,0.85)', 
         border: '1px solid #333', borderRadius: 8, padding: 20,
@@ -1045,26 +1045,22 @@ return (
                 backgroundColor="#000" 
                 canvasWidth={300}  
                 canvasHeight={300} 
-                brushRadius={18} // HARDCODED THICK BRUSH
+                brushRadius={18}
                 style={{border:'1px solid #222', cursor: 'crosshair'}} 
             />
         </div>
 
-        {/* SLIDER COMMENTED OUT
-        <div style={{marginBottom: 15, display:'flex', alignItems:'center', gap: 10}}> ... </div>
-        
-        
         <div style={{display:'flex', gap: 10}}>
             <button onClick={handlePredict} style={{
                 flex: 2, background: '#fff', color:'black', border:'none', 
                 padding: '12px 0', fontWeight:'bold', fontSize: 12, cursor:'pointer', borderRadius: 4, letterSpacing: 1
             }}>RUN ANALYSIS</button>
-            <button onClick={() => canvasRef.current.clear()} style={{
+            <button onClick={handleClear} style={{
                 flex: 1, background: 'transparent', color:'white', border:'1px solid #444', 
                 padding: '12px 0', fontSize: 12, cursor:'pointer', borderRadius: 4
             }}>CLEAR</button>
         </div>
-      </div> */}
+      </div>
 
       {/* --- TOP CENTER: HEADER --- */}
       <div style={{position: 'absolute', top: 30, left: '50%', transform: 'translateX(-50%)', display:'flex', alignItems:'center', gap:15, background:'rgba(5,5,5,0.85)', border:'1px solid rgba(255,255,255,0.15)', padding:'12px 30px', borderRadius:50, backdropFilter:'blur(20px)', zIndex: 10}}>
@@ -1079,14 +1075,34 @@ return (
         <div style={{fontSize: 10, color: '#666', marginTop: 2}}>LAYERS: 6 DEPTH</div>
       </div>
 
-      {/* --- BOTTOM CENTER: RESULTS (HIDDEN / COMMENTED OUT) --- */}
-      {/* 
+      {/* --- BOTTOM CENTER: RESULTS --- */}
       {prediction.label !== '—' && (
-        <div style={{ ... }}>
-            ... (Percentage and Top 3 Table) ...
+        <div style={{
+          position: 'absolute', bottom: 30, left: '50%', transform: 'translateX(-50%)',
+          zIndex: 10, background: 'rgba(5,5,5,0.85)', border: '1px solid rgba(255,255,255,0.15)',
+          borderRadius: 12, padding: '14px 24px', backdropFilter: 'blur(20px)',
+          display: 'flex', alignItems: 'center', gap: 24, color: '#fff'
+        }}>
+          <div style={{ textAlign: 'center' }}>
+            <div style={{ fontSize: 10, color: '#888', letterSpacing: 1 }}>PREDICTION</div>
+            <div style={{ fontSize: 36, fontWeight: 'bold', color: '#00ffff', lineHeight: 1.1 }}>{prediction.label}</div>
+            {prediction.prob != null && (
+              <div style={{ fontSize: 11, color: '#00ff88', marginTop: 2 }}>{prediction.prob}%</div>
+            )}
+          </div>
+          {prediction.top5?.length > 0 && (
+            <div style={{ borderLeft: '1px solid #333', paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <div style={{ fontSize: 10, color: '#888', letterSpacing: 1, marginBottom: 2 }}>TOP 3</div>
+              {prediction.top5.slice(0, 3).map(item => (
+                <div key={item.index} style={{ display: 'flex', justifyContent: 'space-between', gap: 16, fontSize: 12 }}>
+                  <span>{CHARACTERS[item.index] ?? `#${item.index}`}</span>
+                  <span style={{ color: '#94a3b8' }}>{item.prob}%</span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
-      */}
 
       {/* --- BOTTOM RIGHT: DEMO BUTTON --- */}
       <div style={{position: 'absolute', bottom: 30, right: 30, zIndex: 10}}>

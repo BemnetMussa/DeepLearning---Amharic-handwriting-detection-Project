@@ -1,10 +1,10 @@
 from fastapi import FastAPI, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
-import numpy as np
+from pathlib import Path
 import io
 import os
-import glob
 import random
+import numpy as np
 import torch
 from PIL import Image, ImageOps
 from src.inference import Predictor
@@ -23,10 +23,31 @@ print("⏳ Loading Model...")
 predictor = Predictor("assets/amharic_ocr_v2.pth")
 print("✅ Model Loaded")
 
-BASE_DIR = r"C:\Users\XPS\Downloads\Amharic Dataset\uni_dataset"
-SEARCH_PATH = os.path.join(BASE_DIR, "**", "*")
-dataset_files = [f for f in glob.glob(SEARCH_PATH, recursive=True) if f.lower().endswith(('.png', '.jpg', '.jpeg'))]
+BASE_DIR = Path(__file__).resolve().parent / "Amharic Dataset" / "uni_dataset"
+dataset_files = [
+    str(p) for p in BASE_DIR.rglob("*")
+    if p.is_file() and p.suffix.lower() in ('.png', '.jpg', '.jpeg')
+]
 print(f"✅ Indexed {len(dataset_files)} images.")
+
+
+def _extract_features_summary(features):
+    """Channel-average 4D conv feature maps and normalize each layer to [0, 1]."""
+    features_summary = []
+    for f in features:
+        if f.dim() == 4:
+            f_sq = f.squeeze(0)
+            avgs = torch.mean(f_sq, dim=(1, 2))
+        elif f.dim() == 2:
+            avgs = f.squeeze(0)
+        else:
+            avgs = f.flatten()
+
+        if avgs.max() > 0:
+            avgs = avgs / avgs.max()
+
+        features_summary.append(avgs.tolist())
+    return features_summary
 
 @app.post("/predict")
 async def predict(file: UploadFile = File(...)):
@@ -50,36 +71,7 @@ async def predict(file: UploadFile = File(...)):
     input_layer_flat = grayscale.flatten().tolist()
 
     label, conf, _, _, _ = predictor.predict_with_heatmap(image_rgba)
-
-    # --- THE ROBUST FIX ---
-    features_summary = []
-    for f in predictor.features:
-        # f is the raw tensor from PyTorch
-        
-        # Case A: It's a Convolutional Layer (Batch, Channels, Height, Width)
-        if f.dim() == 4:
-            # Squeeze removes Batch -> (Channels, Height, Width)
-            f_sq = f.squeeze(0) 
-            # Average over Height (1) and Width (2) to get intensity per Channel
-            avgs = torch.mean(f_sq, dim=(1, 2))
-            
-        # Case B: It's a Linear/Output Layer (Batch, Neurons)
-        elif f.dim() == 2:
-            # Squeeze removes Batch -> (Neurons)
-            # It's already flat, so we don't need to average anything!
-            avgs = f.squeeze(0)
-        
-        # Case C: Safety Fallback
-        else:
-            avgs = f.flatten()
-
-        # Normalize (0.0 to 1.0) so the visuals glow correctly
-        if avgs.max() > 0:
-            avgs = avgs / avgs.max()
-            
-        features_summary.append(avgs.tolist())
-        
-    features_flat = features_summary
+    features_flat = _extract_features_summary(predictor.features)
 
     return {
         "prediction": label,
@@ -120,7 +112,7 @@ async def predict_random():
 
         # 5. Run Prediction
         label, conf, _, _, _ = predictor.predict_with_heatmap(image_rgba)
-        features_flat = [feat.flatten().tolist() for feat in predictor.features]
+        features_flat = _extract_features_summary(predictor.features)
 
         return {
             "prediction": label,

@@ -1,7 +1,7 @@
+import logging
 import torch
 import cv2
 import numpy as np
-import streamlit as st
 from torchvision import transforms
 from .model import AHCNN
 from .explainability import GradCAM
@@ -10,6 +10,7 @@ class Predictor:
     def __init__(self, model_path):
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self.features = [] # Store layer outputs here
+        self._capture_features = True
         self.idx_to_class = {} # mapping placeholder
         
         # 1. Load the model
@@ -31,7 +32,8 @@ class Predictor:
 
     def _hook(self, module, input, output):
         """Hook to capture feature maps during forward pass"""
-        self.features.append(output)
+        if self._capture_features:
+            self.features.append(output)
 
     def _load_model(self, path):
         try:
@@ -55,7 +57,7 @@ class Predictor:
             return model
             
         except Exception as e:
-            st.error(f"Failed to load model from {path}: {e}")
+            logging.error(f"Failed to load model from {path}: {e}")
             return None
 
     def predict_with_heatmap(self, image_data):
@@ -66,6 +68,7 @@ class Predictor:
             return "Error", 0.0, None, None
 
         self.features = [] # Clear previous features
+        self._capture_features = True
         
         # 1. Preprocess Input
         # Convert RGBA (canvas) to Gray
@@ -80,6 +83,7 @@ class Predictor:
         # 2. Forward Pass (Get Prediction)
         # We use standard forward pass first
         output = self.model(tensor_img)
+        self._capture_features = False
         probs = torch.nn.functional.softmax(output, dim=1)
         conf, pred_idx = torch.max(probs, 1)
         target_idx = pred_idx.item()
